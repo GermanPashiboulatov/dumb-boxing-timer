@@ -1222,15 +1222,15 @@ let INS=[0,0,0,0];
 function insets(){const p=document.getElementById('sa');if(!p)return[0,0,0,0];const c=getComputedStyle(p),o=['Top','Right','Bottom','Left'].map(k=>parseFloat(c['padding'+k])||0);
   const h=document.getElementById('hint');if(h)o[2]+=h.offsetHeight+12;return o}
 const AW=()=>innerWidth-INS[1]-INS[3],AH=()=>innerHeight-INS[0]-INS[2];
-// Режимы по пропорции окна H/W: 'phone' — вертикаль (от 1.4), 'cover' — внешний экран (почти квадрат, Flip6 около 1.04),
-// 'land' — горизонталь (меньше 0.75, Flip6 около 0.41). Большой почти квадрат (iPad, Fold) — 'phone'.
+// Режимы: 'cover' — внешний экран (почти квадрат меньше 600px, Flip6 около 1.04 по H/W); иначе 'phone' (вертикаль 286×690)
+// или 'land' (горизонталь LAND_W×LAND_H) — какая раскладка в этом окне получится крупнее (планшет, окно на компьютере).
 // CV(): показывать раскладку внешнего экрана 286×298 — на внешнем экране и в горизонтали во время тренировки.
 const CV=()=>MODE==='cover'||(MODE==='land'&&live.screen==='run');
 function layout(){
   const ae=document.activeElement;if(ae&&ae.tagName==='INPUT'&&MODE!=='cover')return false;
   INS=insets();
   const W=AW(),H=AH();
-  const r=H/W,m=r>=1.4?'phone':r>=0.75?(Math.max(W,H)<600?'cover':'phone'):'land';
+  const r=H/W,m=r>=0.75&&r<1.4&&Math.max(W,H)<600?'cover':Math.min(W/LAND_W,H/LAND_H)>Math.min(W/286,H/690)?'land':'phone';
   const ch=m!==MODE;MODE=m;
   if(m==='cover'){SC=Math.min(W/286,H/298)}else if(m==='land'){SC=Math.min(W/LAND_W,H/LAND_H)}else{SC=Math.min(W/286,H/690)}
   return ch;
