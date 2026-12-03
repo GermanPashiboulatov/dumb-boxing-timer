@@ -210,7 +210,8 @@ input,textarea{-webkit-user-select:text;user-select:text}
 #hint [data-hint=x]{background:none;color:#8e939a;font-size:18px;width:32px;height:32px;display:grid;place-items:center}
 '''
 
-PWA_HEAD = '''<link rel="manifest" href="manifest.webmanifest">
+# use-credentials: без него manifest запрашивается без cookie, и за Cloudflare Access вместо него приходит страница входа
+PWA_HEAD = '''<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
 <meta name="theme-color" content="#0f1012">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
