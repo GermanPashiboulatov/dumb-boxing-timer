@@ -1,6 +1,6 @@
 # Dumb Boxing Timer
 
-A fully customizable boxing timer for Android. As simple as it gets: no clutter, no ads, no accounts, no internet access. Made with the Galaxy Z Flip cover screen in mind.
+A fully customizable boxing timer for Android, and as a web app for iPhone, iPad and Android. As simple as it gets: no clutter, no ads, no accounts, no internet access. Made with the Galaxy Z Flip cover screen in mind.
 
 <p>
 <img src="store/screenshots/1-menu.png" width="200" alt="Menu">
@@ -21,12 +21,14 @@ A fully customizable boxing timer for Android. As simple as it gets: no clutter,
 
 ## How it is built
 
-The app is a single HTML page in an Android WebView.
+The app is a single HTML page. The Android app shows it in a WebView. The web version is the same page as an installable web app (PWA) that works offline.
 
 | Path | What it is |
 |---|---|
 | `concepts/prototype-A.html` | The source of truth: screens, settings and the timer engine. Opens in a desktop browser as a design board with phone and cover-screen frames. |
-| `app/build_web.py` | Builds `app/web/index.html` from the prototype: takes the app styles, data, screens and engine, drops the design board. |
+| `app/build_web.py` | Builds the page from the prototype: takes the app styles, data, screens and engine, drops the design board. Writes `app/web/` for Android and `app/build/pwa/` for the web. |
+| `app/pwa/` | Web app icons. |
+| `app/sounds/` | A recorded boxing bell under CC0 (`bells.js`), its source WAV and the script that makes it, see `app/sounds/README.md`. |
 | `app/web/` | The page shipped inside the app, with local fonts and Phosphor icons. |
 | `app/android/` | The Android wrapper (Java, no AndroidX): a WebView that loads `index.html` from assets, plus vibration and keep-screen-on. |
 | `store/` | Google Play listing texts, privacy policy, icon, feature graphic and screenshots. `make_screenshots.mjs` renders screenshots from `app/web/index.html` with headless Chrome. |
@@ -50,15 +52,26 @@ The app is a single HTML page in an Android WebView.
 
 A release build is signed with the key from `app/android/keystore/keystore.properties`. The key is not in the repository; without it the release build is unsigned.
 
-To try the page without Android, serve `app/web` with any static server and open `index.html`:
+## Web version
+
+`python app/build_web.py` also writes the web app to `app/build/pwa/`. Upload this folder to any static host with HTTPS (Cloudflare Pages, Netlify). To try it locally:
 
 ```
-python -m http.server 8765 --directory app/web
+python -m http.server 8766 --directory app/build/pwa
 ```
 
-## Gong sounds
+On iPhone and iPad: Safari → Share → Add to Home Screen. On Android, Chrome offers to install it. After the first visit it works offline.
 
-The Google Play version has two extra sounds, Gong 1 and Gong 2, from [Zvukipro.com](https://zvukipro.com). They can be downloaded from this page: https://zvukipro.com/sport/577-zvuki-boksa.html. The site does not allow redistributing its files, so they are not in this repository. `build_web.py` picks them up from `concepts/sounds/gongs.js` if that file exists. Without it the app builds without these two sounds and uses its own synthesized gong and bell by default.
+On iOS there is no vibration, and sounds stop when the screen locks: the timer catches up when you return, but the missed signals do not sound.
+
+## Recorded sounds
+
+Besides its synthesized sounds, the app has recorded ones.
+
+- Web version: one boxing bell from Freesound under CC0, see `app/sounds/README.md`.
+- Google Play version: Gong 1 and Gong 2 from [Zvukipro.com](https://zvukipro.com), https://zvukipro.com/sport/577-zvuki-boksa.html. The site does not allow redistributing its files, so they are not in this repository and not in the web version. `build_web.py` takes them for Android from `concepts/sounds/gongs.js` if it exists, otherwise the CC0 bell.
+
+Without either file the app builds without recorded sounds.
 
 ## License
 

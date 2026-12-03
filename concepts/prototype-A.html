@@ -290,8 +290,9 @@ table.sum tbody tr:nth-child(odd){background:#deded9}
 <script src="sounds/gongs.js"></script>
 <script>
 /* ================= data ================= */
-// Gong 1 и Gong 2 (Zvukipro.com) лежат в sounds/gongs.js, которого нет в открытом коде: условия сайта запрещают выкладывать файлы.
-// Без этого файла гонгов нет в списках звуков, а по умолчанию конец раунда gongdeep, конец отдыха bell1.
+// Записанные звуки user1/user2 из gongs.js: USER_SND={user1,user2?,names?,credit?}. Для Google Play — гонги Zvukipro.com
+// (sounds/gongs.js, не в git: условия сайта запрещают выкладывать файлы), в веб-версии — один колокол CC0 из app/sounds.
+// Каких нет — тех нет в списках; без обоих по умолчанию конец раунда gongdeep, конец отдыха bell1.
 const USER_SND=window.USER_SND||null;
 const FONTS=[
  {id:'fira',name:'Fira Sans Extra Condensed',note:'текущий',css:"'Fira Sans Extra Condensed'",w:700},
@@ -349,6 +350,7 @@ const SNDN={
  horn:{ru:'Гудок',en:'Buzzer',es:'Bocina',zh:'蜂鸣'},
  dblhit:{ru:'Колокол, два удара',en:'Bell, two strikes',es:'Campana, dos golpes',zh:'铃声两响'},
 };
+if(USER_SND&&USER_SND.names)Object.assign(SNDN,USER_SND.names);
 const ACTIONS=[
  {k:'interval',t:'aInterval',opts:['click','beep','dbltick','user1','user2'],short:.9},
  {k:'warn',t:'aWarn',opts:['dblbeep','trill','whistle','user1','user2'],short:1.2},
@@ -362,7 +364,10 @@ const SL=new Proxy({},{get:(o,k)=>lim(k)});
 const CYCLE={every:[15,20,30,45,60],warn:[10,15,20,30],count:[3,5,10]};
 
 const cfg={round:180,rest:60,rounds:12,prep:10,every:30,everyOn:true,warn:10,warnOn:true,count:5,countOn:true,snd:{interval:'click',warn:'dblbeep',count:'beep',endRound:'user2',endRest:'user1'},vibr:false,awake:true,font:'fira',lang:'en'};
-if(!USER_SND){ACTIONS.forEach(a=>{a.opts=a.opts.filter(o=>o!=='user1'&&o!=='user2')});cfg.snd.endRound='gongdeep';cfg.snd.endRest='bell1'}
+const hasU=k=>!!(USER_SND&&USER_SND[k]);
+ACTIONS.forEach(a=>{a.opts=a.opts.filter(o=>(o!=='user1'&&o!=='user2')||hasU(o))});
+if(!hasU('user2'))cfg.snd.endRound=hasU('user1')?'user1':'gongdeep';
+if(!hasU('user1'))cfg.snd.endRest='bell1';
 
 /* ================= основа: экраны, настройки, сохранение ================= */
 cfg.mute=false;
@@ -510,10 +515,10 @@ function scrSettings(c){
     <div class="it2" style="grid-template-columns:1fr"><div class="l" data-box data-ovf>${t.lang}</div><div class="seg" data-box style="display:grid;grid-template-columns:repeat(${LANGS.length},1fr)">${LANGS.map(([k,n])=>`<span data-lang="${k}" style="text-align:center" class="${c.lang===k?'on':''}">${n}</span>`).join('')}</div></div>
    </div></div>
    <div class="grp"><h4 data-ovf>${t.phone}</h4><div class="list">
-    ${row(t.vibr,'',tg('vibr'))}${row(t.awake,'',tg('awake'))}
+    ${'vibrate' in navigator?row(t.vibr,'',tg('vibr')):''}${row(t.awake,'',tg('awake'))}
    </div></div>
    <div class="grp"><h4 data-ovf>${t.copy}</h4><div class="list">
-    ${USER_SND?`<div class="it"><div class="l" data-box data-ovf>${t.credits}</div></div>`:''}
+    ${USER_SND?`<div class="it"><div class="l" data-box data-ovf>${USER_SND.credit||t.credits}</div></div>`:''}
     <div class="it"><div class="l" data-box style="white-space:normal">Hvala, že ste dostali Dumb Boxing Timer! 🥊🔔😊</div></div>
    </div></div>
   </div>`;
@@ -762,7 +767,7 @@ try{const l=JSON.parse(localStorage.getItem('bt_usnd')||'[]');if(Array.isArray(l
 uSync();
 // выбранный свой звук удалён: событие откатывается на звук по умолчанию; обходит все объекты snd в настройках (и в пресетах внутри них)
 function uFix(o,d){d=d||0;if(!o||typeof o!=='object'||d>6)return false;let ch=false;
-  if(o.snd&&typeof o.snd==='object')for(const k in o.snd){const v=o.snd[k];if(typeof v==='string'&&((v.startsWith('u:')&&!uOK(v))||(!USER_SND&&(v==='user1'||v==='user2')))){o.snd[k]=(DEF.snd&&DEF.snd[k])||'none';ch=true}}
+  if(o.snd&&typeof o.snd==='object')for(const k in o.snd){const v=o.snd[k];if(typeof v==='string'&&((v.startsWith('u:')&&!uOK(v))||((v==='user1'||v==='user2')&&!hasU(v)))){o.snd[k]=(DEF.snd&&DEF.snd[k])||'none';ch=true}}
   for(const k in o)if(k!=='snd'&&o[k]&&typeof o[k]==='object'&&uFix(o[k],d+1))ch=true;
   return ch}
 function uFixAll(){const a=uFix(cfg),b=EDIT&&EDIT!==cfg?uFix(EDIT):false;if(a||b)saveCfg();return a||b}
@@ -1117,7 +1122,7 @@ function gong(strikes){const a=ac();const parts=[[1,1],[2.41,.55],[3.88,.32],[5.
   for(let s=0;s<strikes;s++)parts.forEach(([m,g])=>tone(560*m,2.6-m*0.18,0.28*g,'sine',s*0.42));vib([60,80,60])}
 const vib=p=>{if(cfg.vibr&&navigator.vibrate)navigator.vibrate(p)};
 const BUF={};
-async function loadUser(){if(!USER_SND)return;for(const k of ['user1','user2']){if(BUF[k])continue;try{const bin=Uint8Array.from(atob(USER_SND[k]),c=>c.charCodeAt(0));BUF[k]=await ac().decodeAudioData(bin.buffer)}catch(e){console.warn('sound',k,e)}}}
+async function loadUser(){if(!USER_SND)return;for(const k of ['user1','user2']){if(BUF[k]||!hasU(k))continue;try{const bin=Uint8Array.from(atob(USER_SND[k]),c=>c.charCodeAt(0));BUF[k]=await ac().decodeAudioData(bin.buffer)}catch(e){console.warn('sound',k,e)}}}
 function playBuf(k,maxDur){const a=ac();if(!BUF[k]){loadUser().then(()=>{if(BUF[k])playBuf(k,maxDur)});return}
   const src=a.createBufferSource(),g=a.createGain(),t=a.currentTime;src.buffer=BUF[k];src.connect(g).connect(a.destination);g.gain.setValueAtTime(1,t);
   if(maxDur){g.gain.setValueAtTime(1,t+maxDur-0.15);g.gain.linearRampToValueAtTime(0.0001,t+maxDur);src.start(t);src.stop(t+maxDur+0.02)}else src.start(t)}
