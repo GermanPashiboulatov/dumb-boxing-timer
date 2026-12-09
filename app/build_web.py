@@ -65,8 +65,10 @@ const NATIVE=window.Native||null;
 if(NATIVE){navigator.vibrate=p=>{try{NATIVE.vibrate(JSON.stringify(Array.isArray(p)?p:[p]))}catch(e){}return true}}
 // не гасить экран: Android — через Native, веб-версия — webAwake
 function keepAwake(){const on=!!cfg.awake;if(NATIVE){try{NATIVE.keepAwake(on)}catch(e){}}else if(window.webAwake)webAwake(on)}
-// высота окна без подсказки об установке (она бывает только в веб-версии, во вкладке браузера)
-const AH=()=>{const h=document.getElementById('hint');return h?h.getBoundingClientRect().top-12:innerHeight};
+// отступ под строку состояния: настройка «Ниже строки состояния», есть только в установленной веб-версии на iOS (SBAR, #sa)
+const TOP=()=>{const p=window.SBAR&&cfg.sbar&&document.getElementById('sa');return p?parseFloat(getComputedStyle(p).paddingTop)||0:0};
+// высота окна без строки состояния и подсказки об установке (подсказка бывает только во вкладке браузера)
+const AH=()=>{const h=document.getElementById('hint');return(h?h.getBoundingClientRect().top-12:innerHeight)-TOP()};
 // Режимы: 'cover' — внешний экран (почти квадрат меньше 600px, Flip6 около 1.04 по H/W); иначе 'phone' (вертикаль 286×690)
 // или 'land' (горизонталь LAND_W×LAND_H) — какая раскладка в этом окне получится крупнее (планшет, окно на компьютере).
 // CV(): показывать раскладку внешнего экрана 286×298 — на внешнем экране и в горизонтали во время тренировки.
@@ -91,12 +93,13 @@ function frame(inner,h){
   if(CV()){k=Math.min(W/286,H/298);hh=298;top=(H-298*k)/2}   // 286×298 по центру окна
   else if(MODE==='land'){hh=H/k;w=live.screen==='menu'?Math.min(LAND_MAXW,Math.floor(W/k)):Math.min(480,Math.floor(W/k))}
   else hh=Math.max(690,H/k);
-  left=(W-w*k)/2;
+  left=(W-w*k)/2;top+=TOP();
   setTimeout(paintBody,0);
   return `<div id="scr" class="scr A" style="--df:${f.css}${FB};--dw:${f.w};${themeVars(cfg)}left:${left}px;top:${top}px;width:${w}px;height:${hh}px;transform:scale(${k})">${inner}</div>`;
 }
 // горизонталь во время тренировки: касание как на внешнем экране (пауза/продолжить)
 CLICK.unshift(e=>{if(MODE==='land'&&live.screen==='run'){coverTap(e);return true}return false});
+CHANGE_HOOKS.push(layout); // настройка «Ниже строки состояния» меняет масштаб
 function renderPhone(){
   if(CV())return;
   const inner=MODE==='land'&&live.screen==='menu'?scrLand(cfg):screenHTML();
@@ -144,6 +147,8 @@ pwa_js = r'''
 /* ================= веб-версия (PWA) ================= */
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1); // iPadOS выдаёт себя за Mac
 const STANDALONE=matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone===true;
+// iOS не прячет строку состояния (black-translucent: страница под ней); в настройках можно опустить экран ниже неё
+window.SBAR=IOS&&STANDALONE;
 // iOS 17+: звук и в беззвучном режиме
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 // iOS останавливает AudioContext в фоне и при звонке
@@ -196,6 +201,7 @@ if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().th
 pwa_css = r'''
 html,body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
 input,textarea{-webkit-user-select:text;user-select:text}
+#sa{position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top)}
 #hint{position:fixed;z-index:10;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));
   max-width:420px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 8px 10px 14px;border-radius:14px;
   background:#24272b;color:#f1f0ec;font:500 14px/1.35 'Golos Text',system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.45)}
@@ -253,6 +259,7 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL
 def page(target, has_snd):
     head_extra = PWA_HEAD if target == 'pwa' else ''
     css_extra = pwa_css if target == 'pwa' else ''
+    body_extra = '<div id="sa"></div>\n' if target == 'pwa' else ''
     snd = '<script src="gongs.js"></script>\n' if has_snd else ''
     extra_js = pwa_js if target == 'pwa' else ''
     return f'''<!doctype html>
@@ -274,7 +281,7 @@ html,body{{height:100%;background:#0f1012;overflow:hidden;overscroll-behavior:no
 </style>
 </head>
 <body>
-<div id="host"></div>
+{body_extra}<div id="host"></div>
 {snd}<script>
 {data_screens}
 {engine.replace('/*RENDER*/', '')}

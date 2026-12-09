@@ -310,25 +310,25 @@ const T={
   roundW:'раунд',done:'тренировка окончена',signals:'Настройки',during:'Во время раунда',every:'Сигнал каждые',everyS:'короткий бип',
   warn:'Предупреждение',warnS:'кольцо оранжевое, бип',count:'Обратный отсчёт',countS:'бип каждую секунду',gong:'Гонг',
   gRound:'Конец раунда',gRest:'Конец отдыха',view:'Вид',font:'Шрифт',lang:'Язык',phone:'Телефон',vibr:'Вибрация с сигналом',
-  awake:'Экран не гаснет',fine:'точно, по 1 с',s:'с',fonts:'Шрифт',tapStart:'тап: старт'},
+  awake:'Экран не гаснет',fine:'точно, по 1 с',s:'с',fonts:'Шрифт',tapStart:'тап: старт',sbar:'Ниже строки состояния'},
  en:{ok:'Done',credits:'Gong 1 and Gong 2: Zvukipro.com',copy:'Credits',sounds:'Sounds',aInterval:'Interval beep',aWarn:'Warning',aCount:'Countdown',aEndRound:'End of round',aEndRest:'End of rest',workout:'Workout',round:'Round',rest:'Rest',rounds:'Rounds',prep:'Get ready',total:'Total time',start:'START',
   pRound:'ROUND',pRest:'REST',pPrep:'GET READY',pPause:'PAUSED',pDone:'DONE',of:'of',nextR:'next: round',first:'first round',
   roundW:'round',done:'workout complete',signals:'Settings',during:'During the round',every:'Beep every',everyS:'short beep',
   warn:'Warning',warnS:'ring turns orange, beep',count:'Countdown',countS:'beep every second',gong:'Gong',
   gRound:'End of round',gRest:'End of rest',view:'Display',font:'Font',lang:'Language',phone:'Phone',vibr:'Vibrate with signals',
-  awake:'Keep screen on',fine:'fine, 1 s steps',s:'s',fonts:'Font',tapStart:'tap to start'},
+  awake:'Keep screen on',fine:'fine, 1 s steps',s:'s',fonts:'Font',tapStart:'tap to start',sbar:'Below the status bar'},
  es:{ok:'Listo',credits:'Gong 1 y Gong 2: Zvukipro.com',copy:'Créditos',sounds:'Sonidos',aInterval:'Pitido periódico',aWarn:'Aviso',aCount:'Cuenta atrás',aEndRound:'Fin del asalto',aEndRest:'Fin del descanso',workout:'Entrenamiento',round:'Asalto',rest:'Descanso',rounds:'Asaltos',prep:'Preparación',total:'Tiempo total',start:'EMPEZAR',
   pRound:'ASALTO',pRest:'DESCANSO',pPrep:'PREPÁRATE',pPause:'PAUSA',pDone:'FIN',of:'de',nextR:'siguiente: asalto',first:'primer asalto',
   roundW:'asalto',done:'entrenamiento terminado',signals:'Ajustes',during:'Durante el asalto',every:'Pitido cada',everyS:'pitido corto',
   warn:'Aviso',warnS:'el anillo se vuelve naranja',count:'Cuenta atrás',countS:'pitido cada segundo',gong:'Gong',
   gRound:'Fin del asalto',gRest:'Fin del descanso',view:'Pantalla',font:'Fuente',lang:'Idioma',phone:'Teléfono',vibr:'Vibrar con las señales',
-  awake:'Pantalla siempre encendida',fine:'preciso, de 1 s',s:'s',fonts:'Fuente',tapStart:'toca para empezar'},
+  awake:'Pantalla siempre encendida',fine:'preciso, de 1 s',s:'s',fonts:'Fuente',tapStart:'toca para empezar',sbar:'Bajo la barra de estado'},
  zh:{ok:'完成',credits:'锣声 1 和锣声 2：Zvukipro.com',copy:'版权',sounds:'声音',aInterval:'间隔提示',aWarn:'结束前提醒',aCount:'倒计时',aEndRound:'回合结束',aEndRest:'休息结束',workout:'训练',round:'回合',rest:'休息',rounds:'回合数',prep:'准备时间',total:'总时长',start:'开始',
   pRound:'回合',pRest:'休息',pPrep:'准备',pPause:'暂停',pDone:'完成',of:'/',nextR:'下一回合',first:'第一回合',
   roundW:'回合',done:'训练完成',signals:'设置',during:'回合中',every:'间隔提示',everyS:'短提示音',
   warn:'结束前提醒',warnS:'圆环变橙色并提示',count:'倒计时',countS:'每秒提示一次',gong:'锣声',
   gRound:'回合结束',gRest:'休息结束',view:'显示',font:'字体',lang:'语言',phone:'手机',vibr:'提示时振动',
-  awake:'屏幕常亮',fine:'精调 1 秒',s:'秒',fonts:'字体',tapStart:'轻触开始'}
+  awake:'屏幕常亮',fine:'精调 1 秒',s:'秒',fonts:'字体',tapStart:'轻触开始',sbar:'避开状态栏'}
 };
 const LANGS=[['ru','RU'],['en','EN'],['es','ES'],['zh','中文']];
 const COL={round:'#e3392d',warn:'#f28a1e',rest:'#2e8de6',prep:'#d8d3c6',pause:'#8e939a',done:'#f1f0ec'};
@@ -363,7 +363,7 @@ const PRESETS=[20,30,40,60,90,120,180];
 const SL=new Proxy({},{get:(o,k)=>lim(k)});
 const CYCLE={every:[15,20,30,45,60],warn:[10,15,20,30],count:[3,5,10]};
 
-const cfg={round:180,rest:60,rounds:12,prep:10,every:30,everyOn:true,warn:10,warnOn:true,count:5,countOn:true,snd:{interval:'click',warn:'dblbeep',count:'beep',endRound:'user2',endRest:'user1'},vibr:false,awake:true,font:'fira',lang:'en'};
+const cfg={round:180,rest:60,rounds:12,prep:10,every:30,everyOn:true,warn:10,warnOn:true,count:5,countOn:true,snd:{interval:'click',warn:'dblbeep',count:'beep',endRound:'user2',endRest:'user1'},vibr:false,awake:true,sbar:false,font:'fira',lang:'en'};
 const hasU=k=>!!(USER_SND&&USER_SND[k]);
 ACTIONS.forEach(a=>{a.opts=a.opts.filter(o=>(o!=='user1'&&o!=='user2')||hasU(o))});
 if(!hasU('user2'))cfg.snd.endRound=hasU('user1')?'user1':'gongdeep';
@@ -516,6 +516,7 @@ function scrSettings(c){
    </div></div>
    <div class="grp"><h4 data-ovf>${t.phone}</h4><div class="list">
     ${'vibrate' in navigator?row(t.vibr,'',tg('vibr')):''}${row(t.awake,'',tg('awake'))}
+    ${window.SBAR&&!EDIT?row(t.sbar,'',tg('sbar')):''}
    </div></div>
    <div class="grp"><h4 data-ovf>${t.copy}</h4><div class="list">
     ${USER_SND?`<div class="it"><div class="l" data-box data-ovf>${USER_SND.credit||t.credits}</div></div>`:''}
@@ -981,7 +982,7 @@ Object.assign(T.en,{presets:'Presets',pSave:'Save current',pCancel:'Cancel',pPic
 Object.assign(T.es,{presets:'Preajustes',pSave:'Guardar actuales',pCancel:'Cancelar',pPick:'¿Dónde guardar?',pEmpty:'Vacío',pSaveHere:'guardar aquí',pReplace:'reemplazar',pDel:'Borrar',pStrip:'Quitar ajustes',pStrip2:'Solo tiempos',pOf:'Ajustes del preajuste {n}',pHint:'Toca un preajuste para cargarlo'});
 Object.assign(T.zh,{presets:'预设',pSave:'保存当前设置',pCancel:'取消',pPick:'保存到哪个位置？',pEmpty:'空',pSaveHere:'保存到这里',pReplace:'替换',pDel:'删除',pStrip:'移除设置',pStrip2:'仅保留计时',pOf:'预设 {n} 的设置',pHint:'轻触预设即可载入'});
 const P_N=5,P_TIM=['round','rest','rounds','prep'];
-const P_SKIP=['mute'];                                   // не попадают в полные настройки пресета
+const P_SKIP=['mute','sbar'];                            // не попадают в полные настройки пресета
 const P_KEEP=['round','rest','rounds','prep','mute','lang']; // при загрузке не берутся из полных настроек
 const PRE=Array(P_N).fill(null);
 let P_UI={save:false,ren:-1,arm:-1},EDIT_I=-1;
