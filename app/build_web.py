@@ -65,19 +65,15 @@ const NATIVE=window.Native||null;
 if(NATIVE){navigator.vibrate=p=>{try{NATIVE.vibrate(JSON.stringify(Array.isArray(p)?p:[p]))}catch(e){}return true}}
 // не гасить экран: Android — через Native, веб-версия — webAwake
 function keepAwake(){const on=!!cfg.awake;if(NATIVE){try{NATIVE.keepAwake(on)}catch(e){}}else if(window.webAwake)webAwake(on)}
-// отступы от выреза и полоски «домой» (iPhone) и место под подсказку об установке; есть только в веб-версии (#sa)
-let INS=[0,0,0,0];
-function insets(){const p=document.getElementById('sa');if(!p)return[0,0,0,0];const c=getComputedStyle(p),o=['Top','Right','Bottom','Left'].map(k=>parseFloat(c['padding'+k])||0);
-  const h=document.getElementById('hint');if(h)o[2]+=h.offsetHeight+12;return o}
-const AW=()=>innerWidth-INS[1]-INS[3],AH=()=>innerHeight-INS[0]-INS[2];
+// высота окна без подсказки об установке (она бывает только в веб-версии, во вкладке браузера)
+const AH=()=>{const h=document.getElementById('hint');return h?h.getBoundingClientRect().top-12:innerHeight};
 // Режимы: 'cover' — внешний экран (почти квадрат меньше 600px, Flip6 около 1.04 по H/W); иначе 'phone' (вертикаль 286×690)
 // или 'land' (горизонталь LAND_W×LAND_H) — какая раскладка в этом окне получится крупнее (планшет, окно на компьютере).
 // CV(): показывать раскладку внешнего экрана 286×298 — на внешнем экране и в горизонтали во время тренировки.
 const CV=()=>MODE==='cover'||(MODE==='land'&&live.screen==='run');
 function layout(){
   const ae=document.activeElement;if(ae&&ae.tagName==='INPUT'&&MODE!=='cover')return false;
-  INS=insets();
-  const W=AW(),H=AH();
+  const W=innerWidth,H=AH();
   const r=H/W,m=r>=0.75&&r<1.4&&Math.max(W,H)<600?'cover':Math.min(W/LAND_W,H/LAND_H)>Math.min(W/286,H/690)?'land':'phone';
   const ch=m!==MODE;MODE=m;
   if(m==='cover'){SC=Math.min(W/286,H/298)}else if(m==='land'){SC=Math.min(W/LAND_W,H/LAND_H)}else{SC=Math.min(W/286,H/690)}
@@ -90,12 +86,12 @@ function paintBody(){const s=document.getElementById('scr');if(!s)return;
   if(fill)s.style.background=bg; // иначе по краю экрана просвечивает тёмный фон полоской
   document.body.style.background=fill?bg:getComputedStyle(s).backgroundColor}
 function frame(inner,h){
-  const W=AW(),H=AH(),f=F(cfg.font);
+  const W=innerWidth,H=AH(),f=F(cfg.font);
   let k=SC,w=286,hh,left,top=0;
   if(CV()){k=Math.min(W/286,H/298);hh=298;top=(H-298*k)/2}   // 286×298 по центру окна
   else if(MODE==='land'){hh=H/k;w=live.screen==='menu'?Math.min(LAND_MAXW,Math.floor(W/k)):Math.min(480,Math.floor(W/k))}
   else hh=Math.max(690,H/k);
-  left=(W-w*k)/2+INS[3];top+=INS[0];
+  left=(W-w*k)/2;
   setTimeout(paintBody,0);
   return `<div id="scr" class="scr A" style="--df:${f.css}${FB};--dw:${f.w};${themeVars(cfg)}left:${left}px;top:${top}px;width:${w}px;height:${hh}px;transform:scale(${k})">${inner}</div>`;
 }
@@ -147,7 +143,7 @@ document.fonts&&document.fonts.ready.then(()=>{for(const k in MET)delete MET[k];
 pwa_js = r'''
 /* ================= веб-версия (PWA) ================= */
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1); // iPadOS выдаёт себя за Mac
-const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const STANDALONE=matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone===true;
 // iOS 17+: звук и в беззвучном режиме
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 // iOS останавливает AudioContext в фоне и при звонке
@@ -200,7 +196,6 @@ if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().th
 pwa_css = r'''
 html,body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
 input,textarea{-webkit-user-select:text;user-select:text}
-#sa{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #hint{position:fixed;z-index:10;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));
   max-width:420px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 8px 10px 14px;border-radius:14px;
   background:#24272b;color:#f1f0ec;font:500 14px/1.35 'Golos Text',system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.45)}
@@ -229,7 +224,8 @@ MANIFEST = {
     'id': './',
     'start_url': './',
     'scope': './',
-    'display': 'standalone',
+    # как в Android-приложении: без строки состояния и навигации (iOS так не умеет и откроет как standalone)
+    'display': 'fullscreen',
     'orientation': 'any',
     'background_color': '#0f1012',
     'theme_color': '#0f1012',
@@ -257,7 +253,6 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL
 def page(target, has_snd):
     head_extra = PWA_HEAD if target == 'pwa' else ''
     css_extra = pwa_css if target == 'pwa' else ''
-    body_extra = '<div id="sa"></div>\n' if target == 'pwa' else ''
     snd = '<script src="gongs.js"></script>\n' if has_snd else ''
     extra_js = pwa_js if target == 'pwa' else ''
     return f'''<!doctype html>
@@ -279,7 +274,7 @@ html,body{{height:100%;background:#0f1012;overflow:hidden;overscroll-behavior:no
 </style>
 </head>
 <body>
-{body_extra}<div id="host"></div>
+<div id="host"></div>
 {snd}<script>
 {data_screens}
 {engine.replace('/*RENDER*/', '')}
